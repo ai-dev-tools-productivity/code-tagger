@@ -1,0 +1,88 @@
+{
+  "name": "code-tagger",
+  "displayName": "Code Tagger",
+  "description": "Tag code that needs changing, in any language, then copy the notes as one prompt to paste into Claude.",
+  "version": "1.0.0",
+  "publisher": "ai-dev-tools-productivity",
+  "private": true,
+  "license": "MIT",
+  "icon": "media/icon.png",
+  "engines": { "vscode": "^1.80.0" },
+  "categories": ["Other"],
+  "keywords": ["code review", "notes", "refactor", "claude", "prompt"],
+  "main": "./extension.js",
+  "activationEvents": ["onStartupFinished"],
+  "capabilities": { "untrustedWorkspaces": { "supported": true }, "virtualWorkspaces": true },
+  "contributes": {
+    "commands": [
+      { "command": "codeTagger.tag", "title": "Tag Code for Claude", "category": "Code Tagger", "icon": "$(tag)" },
+      { "command": "codeTagger.tagFunction", "title": "Tag Whole Function for Claude", "category": "Code Tagger", "icon": "$(symbol-method)" },
+      { "command": "codeTagger.copy", "title": "Copy Code Notes for Claude", "category": "Code Tagger", "icon": "$(copy)" },
+      { "command": "codeTagger.copyFile", "title": "Copy Notes from This File Only", "category": "Code Tagger" },
+      { "command": "codeTagger.preview", "title": "Preview What Will Be Copied", "category": "Code Tagger", "icon": "$(eye)" },
+      { "command": "codeTagger.overall", "title": "Set Overall Instruction", "category": "Code Tagger", "icon": "$(note)" },
+      { "command": "codeTagger.clear", "title": "Clear All Tags in This File", "category": "Code Tagger" },
+      { "command": "codeTagger.clearAll", "title": "Clear All Tags in All Files", "category": "Code Tagger" },
+      { "command": "codeTagger.edit", "title": "Edit Tag", "category": "Code Tagger", "icon": "$(edit)" },
+      { "command": "codeTagger.delete", "title": "Delete Tag", "category": "Code Tagger", "icon": "$(trash)" },
+      { "command": "codeTagger.tagProblem", "title": "Tag This Problem", "category": "Code Tagger", "icon": "$(add)" },
+      { "command": "codeTagger.tagTodo", "title": "Tag This TODO", "category": "Code Tagger", "icon": "$(add)" }
+    ],
+    "keybindings": [
+      { "command": "codeTagger.tag", "key": "ctrl+alt+t", "mac": "ctrl+alt+t", "when": "editorTextFocus && codeTagger.active" },
+      { "command": "codeTagger.tagFunction", "key": "ctrl+alt+shift+t", "mac": "ctrl+alt+shift+t", "when": "editorTextFocus && codeTagger.active" },
+      { "command": "codeTagger.copy", "key": "ctrl+alt+c", "mac": "ctrl+alt+c", "when": "codeTagger.active" }
+    ],
+    "menus": {
+      "editor/context": [
+        { "command": "codeTagger.tag", "when": "codeTagger.active", "group": "1_modification@1" },
+        { "command": "codeTagger.tagFunction", "when": "codeTagger.active", "group": "1_modification@1.5" },
+        { "command": "codeTagger.copy", "when": "codeTagger.active && codeTagger.hasTags", "group": "1_modification@2" }
+      ],
+      "editor/title": [{ "command": "codeTagger.copy", "when": "codeTagger.active && codeTagger.hasTags", "group": "navigation" }],
+      "view/title": [
+        { "command": "codeTagger.copy", "when": "view == codeTagger.tags", "group": "navigation@1" },
+        { "command": "codeTagger.preview", "when": "view == codeTagger.tags", "group": "navigation@2" },
+        { "command": "codeTagger.overall", "when": "view == codeTagger.tags", "group": "navigation@3" },
+        { "command": "codeTagger.copyFile", "when": "view == codeTagger.tags", "group": "2_more@1" },
+        { "command": "codeTagger.clear", "when": "view == codeTagger.tags", "group": "2_more@2" },
+        { "command": "codeTagger.clearAll", "when": "view == codeTagger.tags", "group": "2_more@3" }
+      ],
+      "view/item/context": [
+        { "command": "codeTagger.edit", "when": "view == codeTagger.tags && viewItem == tag", "group": "inline@1" },
+        { "command": "codeTagger.delete", "when": "view == codeTagger.tags && viewItem =~ /^(tag|changed)$/", "group": "inline@2" },
+        { "command": "codeTagger.tagProblem", "when": "view == codeTagger.tags && viewItem == problem", "group": "inline@1" },
+        { "command": "codeTagger.tagTodo", "when": "view == codeTagger.tags && viewItem == todo", "group": "inline@1" }
+      ],
+      "commandPalette": [
+        { "command": "codeTagger.tag", "when": "codeTagger.active" },
+        { "command": "codeTagger.tagFunction", "when": "codeTagger.active" },
+        { "command": "codeTagger.copyFile", "when": "codeTagger.active" },
+        { "command": "codeTagger.clear", "when": "codeTagger.active" },
+        { "command": "codeTagger.edit", "when": "false" },
+        { "command": "codeTagger.delete", "when": "false" },
+        { "command": "codeTagger.tagProblem", "when": "false" },
+        { "command": "codeTagger.tagTodo", "when": "false" }
+      ]
+    },
+    "viewsContainers": { "activitybar": [{ "id": "codeTagger", "title": "Code Tagger", "icon": "media/tag.svg" }] },
+    "views": { "codeTagger": [{ "id": "codeTagger.tags", "name": "Code Notes for Claude" }] },
+    "viewsWelcome": [
+      { "view": "codeTagger.tags", "when": "!codeTagger.hasFile", "contents": "Open a code file to tag code for Claude. For Markdown files, use the Markdown Tagger extension." },
+      { "view": "codeTagger.tags", "when": "codeTagger.hasFile", "contents": "To leave a note, select the code that needs changing, then right-click and choose Tag Code for Claude." }
+    ],
+    "configuration": {
+      "title": "Code Tagger",
+      "properties": {
+        "codeTagger.fileText": { "type": "string", "enum": ["around", "whole", "none"], "default": "around", "enumDescriptions": ["Only the code around each tag: its function if that is short, otherwise a few lines either way. Keeps the prompt short.", "The whole file. Use it when Claude should see everything or give back a complete file.", "Nothing but the notes. Shortest, for a Claude that can open the files itself, such as Claude Code."], "description": "How much of each file to include in the copied prompt." },
+        "codeTagger.problems": { "type": "boolean", "default": true, "description": "List the errors and warnings VS Code reports for the open file in the side panel, and add those on tagged lines to the prompt." },
+        "codeTagger.todos": { "type": "boolean", "default": true, "description": "List TODO, FIXME, HACK, XXX and BUG comments of the open file in the side panel." }
+      }
+    },
+    "colors": [
+      { "id": "codeTagger.highlight", "description": "Background of tagged code", "defaults": { "dark": "#17a39a33", "light": "#7fe0d855", "highContrast": "#00000000", "highContrastLight": "#00000000" } },
+      { "id": "codeTagger.border", "description": "Underline of tagged code", "defaults": { "dark": "#2fc4b9", "light": "#0b7a73", "highContrast": "#2fc4b9", "highContrastLight": "#0b7a73" } }
+    ]
+  },
+  "scripts": { "test": "node test/core.test.js && node test/run.js", "package": "npx --yes @vscode/vsce package --allow-missing-repository" }
+}

@@ -1,0 +1,1 @@
+{"name":"cdt-test-helper","publisher":"test","version":"0.0.1","engines":{"vscode":"^1.80.0"},"main":"./main.js","activationEvents":["onStartupFinished"]}
